@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🍽️ Food Favourite App</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+  <div class="container">
+    <h1>🍜 Food Favourite App</h1>
+    <p>Login dulu untuk melihat makanan favoritmu!</p>
+
+    <form id="loginForm">
+      <input type="text" id="username" placeholder="Username" required>
+      <input type="password" id="password" placeholder="Password" required>
+      <button type="submit">Login</button>
+    </form>
+
+    <div id="foods" class="hidden">
+      <h2>Makanan Favorit 🍱</h2>
+      <ul id="foodList"></ul>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const foodList = document.getElementById('foodList');
+    const foodsDiv = document.getElementById('foods');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+
+      const res = await fetch('http://127.0.0.1:5001/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+
+      const data = await res.json();
+
+      if (data.token) {
+        localStorage.setItem('token', data.token);
+        alert('Login berhasil!');
+        loadFoods();
+      } else {
+        alert('Username atau password salah');
+      }
+    });
+
+    async function loadFoods() {
+      const token = localStorage.getItem('token');
+      const res = await fetch('http://127.0.0.1:5002/favourite', {
+        headers: { 'Authorization': token }
+      });
+
+      const data = await res.json();
+      if (data.favourite_foods) {
+        foodsDiv.classList.remove('hidden');
+        foodList.innerHTML = '';
+        data.favourite_foods.forEach(food => {
+          const li = document.createElement('li');
+          li.textContent = food;
+          foodList.appendChild(li);
+        });
+      } else {
+        alert(data.message);
+      }
+    }
+  </script>
+</body>
+</html>
